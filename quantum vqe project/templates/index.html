@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantumVQE — Molecular Ground-State Energy Simulator</title>
+  <meta name="description" content="Compute molecular ground-state energies using Variational Quantum Eigensolver (VQE) algorithms powered by PennyLane. Real-time quantum chemistry simulation for H₂, HeH⁺, H₂O and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════ NAVBAR ═══════════════════════════════════════ -->
+  <div class="nav-wrapper">
+    <nav class="navbar" id="navbar">
+      <div class="nav-logo">
+        <div class="nav-logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="3" fill="url(#atomGrad)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad)" stroke-width="1.5" fill="none" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad)" stroke-width="1.5" fill="none" transform="rotate(60 12 12)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad)" stroke-width="1.5" fill="none" transform="rotate(-60 12 12)" />
+            <defs>
+              <linearGradient id="atomGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6366f1" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="nav-logo-text">QuantumVQE</span>
+      </div>
+
+      <ul class="nav-links">
+        <li><a href="#simulator" class="nav-link">Simulator</a></li>
+        <li><a href="#molecules" class="nav-link">Molecules</a></li>
+        <li><a href="#algorithm" class="nav-link">Algorithm</a></li>
+        <li><a href="#results" class="nav-link">Results</a></li>
+        <li><a href="#docs" class="nav-link">Documentation</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="btn-text" id="login-btn">Log In</button>
+        <button class="btn-dark" id="launch-btn" onclick="document.getElementById('simulator').scrollIntoView({behavior:'smooth'})">Launch Simulator</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ═══════════════════════════════════════ HERO ═══════════════════════════════════════ -->
+  <section class="hero" id="home">
+
+    <!-- Floating Decorative Elements -->
+    <div class="float-element float-mol" aria-hidden="true">
+      <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="20" r="8" fill="rgba(99,102,241,0.15)" stroke="rgba(99,102,241,0.4)" stroke-width="1.5"/>
+        <circle cx="20" cy="55" r="6" fill="rgba(6,182,212,0.15)" stroke="rgba(6,182,212,0.4)" stroke-width="1.5"/>
+        <circle cx="60" cy="55" r="6" fill="rgba(6,182,212,0.15)" stroke="rgba(6,182,212,0.4)" stroke-width="1.5"/>
+        <line x1="40" y1="28" x2="20" y2="49" stroke="rgba(99,102,241,0.3)" stroke-width="1.5"/>
+        <line x1="40" y1="28" x2="60" y2="49" stroke="rgba(99,102,241,0.3)" stroke-width="1.5"/>
+        <line x1="26" y1="55" x2="54" y2="55" stroke="rgba(6,182,212,0.3)" stroke-width="1.5"/>
+      </svg>
+    </div>
+
+    <div class="float-element float-orbit" aria-hidden="true">
+      <svg width="90" height="90" viewBox="0 0 90 90" fill="none">
+        <circle cx="45" cy="45" r="6" fill="rgba(6,182,212,0.2)" stroke="rgba(6,182,212,0.5)" stroke-width="1.5"/>
+        <ellipse cx="45" cy="45" rx="38" ry="15" stroke="rgba(6,182,212,0.2)" stroke-width="1" fill="none"/>
+        <ellipse cx="45" cy="45" rx="38" ry="15" stroke="rgba(99,102,241,0.2)" stroke-width="1" fill="none" transform="rotate(60 45 45)"/>
+        <circle cx="83" cy="45" r="4" fill="rgba(6,182,212,0.6)"/>
+      </svg>
+    </div>
+
+    <div class="float-element float-wave" aria-hidden="true">
+      <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
+        <path d="M0 20 Q15 5 30 20 Q45 35 60 20 Q75 5 90 20 Q105 35 120 20" stroke="rgba(99,102,241,0.3)" stroke-width="2" fill="none"/>
+        <path d="M0 28 Q15 13 30 28 Q45 43 60 28 Q75 13 90 28 Q105 43 120 28" stroke="rgba(6,182,212,0.2)" stroke-width="1.5" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="float-element float-formula" aria-hidden="true">
+      <div class="formula-card">Ψ = Σ cₖ|φₖ⟩</div>
+    </div>
+
+    <div class="float-element float-qubit" aria-hidden="true">
+      <div class="qubit-node">
+        <div class="qubit-inner">|0⟩</div>
+      </div>
+    </div>
+
+    <div class="float-element float-formula2" aria-hidden="true">
+      <div class="formula-card">E = ⟨Ψ|Ĥ|Ψ⟩</div>
+    </div>
+
+    <!-- Hero Content -->
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Powered by Hybrid Quantum-Classical Computing
+      </div>
+
+      <h1 class="hero-headline">
+        Compute Molecular<br />
+        <span class="headline-gradient">Ground-State Energy</span><br />
+        with VQE
+      </h1>
+
+      <p class="hero-sub">
+        Simulate quantum chemistry using Variational Quantum Eigensolver algorithms to calculate<br />
+        molecular ground-state energies for H₂, HeH⁺, H₂O and other small molecules in real time.
+      </p>
+
+      <div class="hero-ctas">
+        <button class="btn-primary-hero" onclick="document.getElementById('simulator').scrollIntoView({behavior:'smooth'})">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+          Run Simulation
+        </button>
+        <button class="btn-ghost-hero" onclick="document.getElementById('algorithm').scrollIntoView({behavior:'smooth'})">
+          View Algorithm
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="trust-metrics">
+        <div class="trust-pill">
+          <span class="trust-check">✓</span>
+          VQE Optimization Accuracy 99%
+        </div>
+        <div class="trust-pill">
+          <span class="trust-check">✓</span>
+          Quantum Convergence &lt; 1e-6 Hartree
+        </div>
+        <div class="trust-pill">
+          <span class="trust-check">✓</span>
+          Multi-Molecule Support
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════ SIMULATOR PREVIEW ═══════════════════════════════════════ -->
+  <section class="simulator-section" id="simulator">
+    <div class="section-label">Interactive Simulator</div>
+    <h2 class="section-title">Run a Quantum Simulation <span class="title-gradient">Live</span></h2>
+    <p class="section-sub">Select a molecule, configure parameters, and watch VQE converge to the ground-state energy in real time.</p>
+
+    <div class="simulator-card">
+      <!-- Left Panel -->
+      <div class="sim-left">
+        <div class="sim-panel-label">Configuration</div>
+
+        <div class="sim-field">
+          <label class="sim-label" for="molecule-select">Target Molecule</label>
+          <select class="sim-select" id="molecule-select">
+            <option value="H2">Hydrogen (H₂)</option>
+            <option value="HeH+">Helium Hydride (HeH⁺)</option>
+            <option value="H3+">Trihydrogen Cation (H₃⁺)</option>
+            <option value="LiH">Lithium Hydride (LiH)</option>
+            <option value="BeH2">Beryllium Hydride (BeH₂)</option>
+            <option value="H2O">Water (H₂O)</option>
+            <option value="OH-">Hydroxide (OH⁻)</option>
+            <option value="HF">Hydrogen Fluoride (HF)</option>
+            <option value="CH">Carbon Hydride (CH)</option>
+            <option value="BH">Boron Hydride (BH)</option>
+            <option value="He2+">Helium Dimer (He₂⁺)</option>
+          </select>
+        </div>
+
+        <div class="sim-params-grid">
+          <div class="sim-param">
+            <label class="sim-label">Charge</label>
+            <div class="sim-param-val" id="param-charge">0</div>
+          </div>
+          <div class="sim-param">
+            <label class="sim-label">Electrons</label>
+            <div class="sim-param-val" id="param-electrons">2</div>
+          </div>
+        </div>
+
+        <div class="sim-badge-params">
+          <div class="sim-badge-param">
+            <span class="sbp-label">Basis Set</span>
+            <span class="sbp-val">STO-3G</span>
+          </div>
+          <div class="sim-badge-param">
+            <span class="sbp-label">Optimizer</span>
+            <span class="sbp-val">Gradient Descent</span>
+          </div>
+          <div class="sim-badge-param">
+            <span class="sbp-label">Ansatz</span>
+            <span class="sbp-val">UCCSD</span>
+          </div>
+        </div>
+
+        <button class="btn-simulate" id="simulate-btn">
+          <span id="btn-spinner" class="spinner hidden"></span>
+          <svg id="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+          <span id="btn-text">Start Quantum Simulation</span>
+        </button>
+
+        <div class="energy-display" id="energy-display">
+          <div class="energy-label">Ground State Energy</div>
+          <div class="energy-value" id="energy-value">— Ha</div>
+          <div class="energy-status" id="energy-status">Awaiting Simulation</div>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div class="sim-right">
+        <div class="sim-panel-label">Energy Convergence</div>
+        <div class="chart-wrapper">
+          <canvas id="energyChart"></canvas>
+        </div>
+
+        <div class="log-cards" id="feed-container">
+          <div class="log-card log-idle">
+            <div class="log-icon">⚛</div>
+            <div class="log-text">
+              <div class="log-step">Ready</div>
+              <div class="log-desc">Configure parameters and start the simulation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════ FEATURES ═══════════════════════════════════════ -->
+  <section class="features-section" id="molecules">
+    <div class="section-label">Core Capabilities</div>
+    <h2 class="section-title">Everything You Need for <span class="title-gradient">Quantum Chemistry</span></h2>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon feature-icon-purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.8"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="currentColor" stroke-width="1.5" fill="none" transform="rotate(60 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" stroke="currentColor" stroke-width="1.5" fill="none" transform="rotate(-60 12 12)"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">Quantum Chemistry Engine</h3>
+        <p class="feature-desc">Uses PennyLane to construct molecular Hamiltonians via the STO-3G basis and computes expectation values on a quantum circuit simulator.</p>
+        <div class="feature-tag">PennyLane · OpenFermion</div>
+      </div>
+
+      <div class="feature-card feature-card-accent">
+        <div class="feature-icon feature-icon-cyan">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">Real-Time VQE Optimization</h3>
+        <p class="feature-desc">Streams live parameter updates and energy values through Server-Sent Events so you see convergence happen iteration by iteration.</p>
+        <div class="feature-tag">SSE Streaming · Live Updates</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon feature-icon-indigo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <polyline points="22,20 22,8 12,2 2,8 2,20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="12" y1="22" x2="12" y2="11" stroke="currentColor" stroke-width="1.5"/>
+            <polyline points="7,11 12,6 17,11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">Ground-State Visualization</h3>
+        <p class="feature-desc">Interactive Chart.js convergence graphs showing energy descent across VQE iterations toward the true molecular ground state.</p>
+        <div class="feature-tag">Chart.js · Energy Landscapes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════ ALGORITHM TIMELINE ═══════════════════════════════════════ -->
+  <section class="timeline-section" id="algorithm">
+    <div class="section-label">How It Works</div>
+    <h2 class="section-title">The VQE <span class="title-gradient">Algorithm Pipeline</span></h2>
+    <p class="section-sub">Five elegant steps from molecular structure to quantum ground-state energy.</p>
+
+    <div class="timeline">
+      <div class="timeline-step" data-step="1">
+        <div class="timeline-node">
+          <div class="timeline-dot">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+          </div>
+          <div class="timeline-connector"></div>
+        </div>
+        <div class="timeline-content">
+          <div class="tl-num">01</div>
+          <div class="tl-title">Molecule Input</div>
+          <div class="tl-desc">Define atomic symbols, 3D coordinates, charge, and electron count.</div>
+        </div>
+      </div>
+
+      <div class="timeline-step" data-step="2">
+        <div class="timeline-node">
+          <div class="timeline-dot">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="2"/></svg>
+          </div>
+          <div class="timeline-connector"></div>
+        </div>
+        <div class="timeline-content">
+          <div class="tl-num">02</div>
+          <div class="tl-title">Hamiltonian Mapping</div>
+          <div class="tl-desc">Build the second-quantized Hamiltonian using STO-3G basis and map to qubit operators.</div>
+        </div>
+      </div>
+
+      <div class="timeline-step" data-step="3">
+        <div class="timeline-node">
+          <div class="timeline-dot">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="timeline-connector"></div>
+        </div>
+        <div class="timeline-content">
+          <div class="tl-num">03</div>
+          <div class="tl-title">UCCSD Ansatz</div>
+          <div class="tl-desc">Prepare the parameterized quantum circuit with single and double excitation gates from Hartree-Fock state.</div>
+        </div>
+      </div>
+
+      <div class="timeline-step" data-step="4">
+        <div class="timeline-node">
+          <div class="timeline-dot">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="timeline-connector"></div>
+        </div>
+        <div class="timeline-content">
+          <div class="tl-num">04</div>
+          <div class="tl-title">VQE Optimization</div>
+          <div class="tl-desc">Gradient descent iteratively minimizes ⟨Ψ(θ)|Ĥ|Ψ(θ)⟩ until energy converges below 1e-6 Hartree.</div>
+        </div>
+      </div>
+
+      <div class="timeline-step" data-step="5">
+        <div class="timeline-node">
+          <div class="timeline-dot">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><polyline points="20,6 9,17 4,12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="timeline-content">
+          <div class="tl-num">05</div>
+          <div class="tl-title">Ground-State Energy</div>
+          <div class="tl-desc">Output the converged ground-state energy in Hartree — the fundamental quantum chemical property.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════ COMPARISON ═══════════════════════════════════════ -->
+  <section class="comparison-section" id="results">
+    <div class="section-label">Why Quantum VQE</div>
+    <h2 class="section-title">Classical vs. <span class="title-gradient">Quantum Approach</span></h2>
+
+    <div class="comparison-table-wrapper">
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th class="col-feature">Capability</th>
+            <th class="col-classical">
+              <div class="th-inner">
+                <div class="th-icon th-icon-gray">⚙</div>
+                Classical Diagonalization
+              </div>
+            </th>
+            <th class="col-quantum">
+              <div class="th-inner th-inner-quantum">
+                <div class="th-icon th-icon-gradient">⚛</div>
+                Quantum VQE Simulator
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="feat-name">Computational Scaling</td>
+            <td class="feat-classical"><span class="badge-no">O(N!) Exponential</span></td>
+            <td class="feat-quantum"><span class="badge-yes">Polynomial (NISQ)</span></td>
+          </tr>
+          <tr>
+            <td class="feat-name">Scalability</td>
+            <td class="feat-classical"><span class="badge-no">Breaks at ~50 orbitals</span></td>
+            <td class="feat-quantum"><span class="badge-yes">Scales with qubit count</span></td>
+          </tr>
+          <tr>
+            <td class="feat-name">Live Visualization</td>
+            <td class="feat-classical"><span class="badge-no">None</span></td>
+            <td class="feat-quantum"><span class="badge-yes">Real-time convergence graph</span></td>
+          </tr>
+          <tr>
+            <td class="feat-name">Interactivity</td>
+            <td class="feat-classical"><span class="badge-no">Batch processing only</span></td>
+            <td class="feat-quantum"><span class="badge-yes">Interactive parameter control</span></td>
+          </tr>
+          <tr>
+            <td class="feat-name">Accuracy</td>
+            <td class="feat-classical"><span class="badge-neutral">FCI — exact but expensive</span></td>
+            <td class="feat-quantum"><span class="badge-yes">Chemical accuracy (&lt;1kcal/mol)</span></td>
+          </tr>
+          <tr>
+            <td class="feat-name">Hardware Ready</td>
+            <td class="feat-classical"><span class="badge-no">CPU/GPU only</span></td>
+            <td class="feat-quantum"><span class="badge-yes">QPU-compatible circuits</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════ FOOTER ═══════════════════════════════════════ -->
+  <footer class="footer" id="docs">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <div class="nav-logo-icon" style="width:28px;height:28px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="3" fill="url(#atomGrad2)" />
+              <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad2)" stroke-width="1.5" fill="none" />
+              <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad2)" stroke-width="1.5" fill="none" transform="rotate(60 12 12)" />
+              <ellipse cx="12" cy="12" rx="10" ry="4" stroke="url(#atomGrad2)" stroke-width="1.5" fill="none" transform="rotate(-60 12 12)" />
+              <defs>
+                <linearGradient id="atomGrad2" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="100%" stop-color="#06b6d4" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <span class="nav-logo-text">QuantumVQE</span>
+        </div>
+        <p class="footer-tagline">Quantum chemistry made interactive.<br/>Powered by PennyLane & Flask.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <div class="footer-col-title">Product</div>
+          <a href="#simulator" class="footer-link">Simulator</a>
+          <a href="#molecules" class="footer-link">Molecules</a>
+          <a href="#algorithm" class="footer-link">Algorithm</a>
+          <a href="#results" class="footer-link">Results</a>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-title">Resources</div>
+          <a href="#" class="footer-link">Documentation</a>
+          <a href="#" class="footer-link">GitHub</a>
+          <a href="#" class="footer-link">Research References</a>
+          <a href="#" class="footer-link">Contact</a>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-title">Science</div>
+          <a href="#" class="footer-link">VQE Paper (2016)</a>
+          <a href="#" class="footer-link">PennyLane Docs</a>
+          <a href="#" class="footer-link">UCCSD Ansatz</a>
+          <a href="#" class="footer-link">Hartree-Fock Theory</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 QuantumVQE. Built with PennyLane, Flask & curiosity.</span>
+      <span>Molecular ground-state energies in real time.</span>
+    </div>
+  </footer>
+
+  <script src="/static/script.js?v=3"></script>
+</body>
+
+</html>
